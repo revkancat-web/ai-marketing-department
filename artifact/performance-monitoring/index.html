@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Performance Monitoring</title>
+<style>
+/* layout: platform tabs on top, section panel on the left (a scrolling row on phones), report on the right. Single dark theme. */
+:root{color-scheme:dark;--ink:#081120;--panel:#0f1c33;--line:#1f3558;--text:#e6f0ff;--dim:#8ba3c7;--accent:#3fd9ff;--good:#4fe3a5;--warn:#ffc15a;--bad:#ff6f7d;--display:"Chakra Petch",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--text);font:14px/1.5 var(--body)}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 16px 40px}
+h1,h2,.num,b{font-family:var(--display)}
+h1{margin:0;font-size:22px;letter-spacing:.06em}
+h2{margin:0;font-size:15px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.dim{color:var(--dim);font-size:12px}
+.sample{border:1px solid var(--warn);color:var(--warn);padding:6px 10px;border-radius:8px;font-size:12px;margin:10px 0}
+button,select,input{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;border-bottom:1px solid var(--line)}
+#tabs button{white-space:nowrap;font-weight:600;color:var(--dim)}
+#tabs button[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+#bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#bar[hidden],#side[hidden]{display:none}
+.layout{display:flex;gap:16px;align-items:flex-start;margin-top:10px}
+#side{width:190px;flex:none;display:grid;gap:2px;position:sticky;top:10px}
+#side button{text-align:left;border:0;background:none;color:var(--dim)}
+#side button[aria-current="page"]{background:color-mix(in srgb,var(--accent) 20%,var(--panel));color:var(--text);box-shadow:inset 3px 0 0 var(--accent)}
+#view{flex:1;min-width:0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(max-width:760px){.layout{display:block}#side{display:flex;overflow-x:auto;position:static;width:auto;margin-bottom:10px}#side button{white-space:nowrap}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+.tile{--accent:inherit;text-align:left;border-radius:14px;border-bottom:4px solid var(--accent);padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0;transition:transform .15s}
+.tile:hover{transform:translateY(-2px);border-color:var(--accent)}
+.num{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.accounts{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
+@media(min-width:760px){.accounts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.line{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:8px;align-items:baseline}
+.badge{border:1px solid currentColor;border-radius:999px;padding:1px 10px;font-size:12px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.alert{display:block;width:100%;text-align:left;border-color:var(--bad);margin-top:8px}
+svg{width:100%;height:auto;display:block}
+.scroll{overflow:auto;max-height:420px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--dim);font-weight:600;cursor:pointer;position:sticky;top:0;background:var(--panel)}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:130px}
+.tile[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 25%,var(--panel))}
+.tile:disabled{cursor:default;color:var(--text);transform:none;border-color:var(--line);border-bottom-color:var(--accent)}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover{transform:none}}
+/* Frosted glass, muted colours. Later rules win over the ones above. */
+:root{--ink:#0d1424;--panel:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--text:#eef2f8;--dim:#a9b6cb;--accent:#9db8dc;--good:#93cdb0;--warn:#dcc08e;--bad:#e39aa2;--display:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;--body:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+body{background:radial-gradient(60vmax 50vmax at 10% 0%,#2b3d63 0%,transparent 60%),radial-gradient(55vmax 45vmax at 100% 30%,#3a3556 0%,transparent 60%),radial-gradient(60vmax 50vmax at 20% 100%,#1f4450 0%,transparent 60%),var(--ink);background-attachment:fixed;min-height:100vh}
+.card,.tile{border-radius:22px;border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.18)}
+.card,#tabs{-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
+.tile{border-bottom-width:1px}
+.tile:disabled{border-bottom-color:var(--line)}
+button,select,input{border-radius:14px}
+select option{background:#1a2540;color:var(--text)}
+th{background:#1d2740}
+#tabs{border:1px solid var(--line);border-radius:20px;padding:6px;background:var(--panel)}
+#tabs button{border:0;background:none}
+#tabs button[aria-current="page"]{background:rgba(255,255,255,.18);color:var(--text)}
+.bento{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.wide{grid-column:span 2}
+.ring{--p:0;width:96px;height:96px;border-radius:50%;margin:6px auto;display:grid;place-items:center;background:conic-gradient(var(--good) calc(var(--p)*1%),rgba(255,255,255,.12) 0)}
+.ring span{width:74px;height:74px;border-radius:50%;background:#1a2540;display:grid;place-items:center;font:700 20px var(--display)}
+.todo{display:block;width:100%;text-align:left;margin-top:6px}
+.row{display:block;width:100%;text-align:left;border-radius:18px;padding:12px 14px}
+@media(max-width:760px){
+.bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wrap{padding-bottom:100px}
+#tabs{position:fixed;left:8px;right:8px;bottom:8px;z-index:5;background:rgba(26,37,64,.75)}
+#tabs button{flex:1;padding:8px 6px;font-size:12px;white-space:normal}
+}
+.client{display:grid;gap:8px}
+.tools{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tool{text-align:left;display:grid;gap:1px;align-content:start;min-width:0;padding:8px 10px;font-size:13px}
+.tool:disabled{color:var(--dim);cursor:default}
+/* Calm and near-solid. */
+:root{--ink:#111722;--panel:#1b2331;--line:#2c3648;--text:#eef1f6;--dim:#a4aec0;--accent:#8fa8c8;--good:#5fbf8f;--warn:#e0ad4c;--bad:#e5737a}
+body{background:var(--ink)}
+.card,#tabs{-webkit-backdrop-filter:none;backdrop-filter:none}
+.card,.tile{box-shadow:none;border-radius:16px}
+.ring span{background:var(--panel)}
+th,select option{background:var(--panel)}
+@media(max-width:760px){#tabs{background:var(--panel)}}
+.badge{border:0}
+.red{--status:#c8404a;--on:#fff}.amber{--status:#e0a52e;--on:#1b1500}.green{--status:#2f8f61;--on:#fff}.grey{--status:#46516a;--on:#fff}
+.badge.red,.badge.amber,.badge.green,.badge.grey{background:var(--status);color:var(--on);font-weight:600}
+.client.red,.client.amber,.client.green,.client.grey{border-left:6px solid var(--status)}
+.tile.red,.tile.amber,.tile.green,.tile.grey,.tile.red .dim,.tile.amber .dim,.tile.green .dim,.tile.grey .dim{background:var(--status);color:var(--on);border-color:var(--status)}
+.tile[aria-pressed="true"]{outline:3px solid var(--text);outline-offset:1px}
+.more{width:100%;font-weight:600}
+#dates{display:flex;gap:8px 14px;flex-wrap:wrap;margin-top:10px}
+#custom[hidden],#ccustom[hidden]{display:none}
+input[type=date]{color-scheme:dark}
+/* Nothing may be wider than the screen. */
+select,input{max-width:100%;min-width:0}
+h2,.card b,.card div,td:first-child{overflow-wrap:anywhere}
+@media(max-width:760px){
+.wrap{padding:12px 10px 24px}
+#tabs{position:static;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;overflow:visible}
+#tabs button{grid-column:span 2;padding:8px 2px;font-size:12.5px;white-space:nowrap}
+#tabs button:nth-child(n+4){grid-column:span 2}
+#dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#dates label{display:grid;gap:2px}
+#dates select{width:100%}
+#custom,#ccustom{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center}
+#bar select{width:100%}
+header{display:block}
+.num{font-size:22px}
+.card{padding:10px}
+.tools{gap:6px}
+.tool{padding:8px;font-size:12.5px}
+th,td{padding:6px}
+}
+td{max-width:320px;overflow-wrap:anywhere;white-space:normal}
+td:not(:first-child){min-width:70px}
+th{padding:0}
+th .sort{border:0;background:none;border-radius:0;color:inherit;font:inherit;font-weight:600;width:100%;padding:7px 8px;text-align:inherit;white-space:nowrap}
+th .sort::after{content:" ↕";opacity:.45}
+th[aria-sort="ascending"] .sort::after{content:" ▲";opacity:1}
+th[aria-sort="descending"] .sort::after{content:" ▼";opacity:1}
+#live{margin:6px 0}
+.dl{justify-self:start;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>PERFORMANCE MONITORING</h1><span class="dim">Snapshot of 8 Dec 2026, plus today's Google Ads figures from the live Sheet.</span></header>
+<div class="sample" id="note"></div>
+<div id="live" class="dim" role="status">Live link: checking…</div>
+<nav id="tabs" aria-label="Platform"></nav>
+<div id="dates">
+<label class="dim">Date range <select id="period"></select></label>
+<span id="custom" hidden><input type="date" id="from" aria-label="From"> – <input type="date" id="to" aria-label="To"></span>
+<label class="dim">Compare <select id="compare"></select></label>
+<label class="dim"><input type="checkbox" id="match" checked> Match tool dates</label>
+<span id="ccustom" hidden><input type="date" id="cfrom" aria-label="Compare from"> – <input type="date" id="cto" aria-label="Compare to"></span>
+</div>
+<div id="bar"><select id="account" aria-label="Account"></select></div>
+<div class="layout"><nav id="side" aria-label="Reports"></nav><div id="view"></div></div>
+</div>
+<script src="data.js"></script>
+<script src="daily.js"></script>
+<script src="daily2.js"></script>
+<script src="sections.js"></script>
+<script src="rules.js"></script>
+<script src="report.js"></script>
+<script src="site-match.js"></script>
+<script>
+let LIVE;
+let ACCOUNTS = []; // filled from your own data files (see README)
+const TOOLS = ["Overview", "Google Ads", "Search Console", "SE Ranking", "GA4", "Export Report"];
+const SECTIONS = ["Summary", "Conversions by action", "Search terms", "Conversion tracking", "Change history", "Optimisation plan", "Budgets", "Campaign QA"];
+ACCOUNTS.sort((a, b) => (b.now ? b.now[0] : 0) - (a.now ? a.now[0] : 0));
+let tab = "Overview", section = "Summary", account = 0;
+const $ = (id) => document.getElementById(id);
+function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
+function button(text, onclick, cls) { const b = el("button", text, cls); b.type = "button"; b.onclick = onclick; return b; }
+const num = (v, d = 0) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const money = (v, c, d = 0) => (c === "INR" ? "₹" : c === "USD" ? "$" : c + " ") + num(v, d);
+const cpa = (m) => (m[1] > 0 ? m[0] / m[1] : null);
+const conv = (v) => num(v, v % 1 ? 1 : 0);
+function change(now, before) {
+  if (now === null || before === null || !before) return "no earlier figure";
+  const p = (now - before) / before * 100;
+  return (p > 0.5 ? "▲ " : p < -0.5 ? "▼ " : "") + num(Math.abs(p)) + "% vs previous";
+}
+// The health rules are the app's own (rules.js), so the page and the app judge an account the same way.
+const metrics = (m) => ({ cost: m[0], conversions: m[1], clicks: m[2], impressions: m[3] });
+function health(a) {
+  if (LIVE.partial && !a.error) return { health: "Part day", reason: "", checks: [] };
+  if (a.error) return { health: "Error", reason: "This account could not be loaded.", checks: [] };
+  const row = adsRow(a);
+  return { ...window.MMI_ASSESS(row), checks: window.MMI_SANITY(row) };
+}
+const adsRow = (a) => ({ currency: a.cur, current: metrics(a.now), previous: LIVE.prev ? metrics(a.before) : null, by_action: (a.actions || []).map(([action, category, conversions]) => ({ action, category, conversions })) });
+
+// Improvement: flags and drafts only, from the loaded snapshot. Nothing is changed in any account.
+const GA_TODO = "Check the GA4 and GTM tags fired on the days it fell, recent site or consent-banner changes, and whether traffic sources moved.";
+function improvementFlags(c) {
+  const out = []; // [source, issue, what to do]
+  if (LIVE.partial) return out;
+  if (c.ads !== undefined && !ACCOUNTS[c.ads].error && ACCOUNTS[c.ads].now[0] > 0) {
+    const row = adsRow(ACCOUNTS[c.ads]);
+    window.MMI_ASSESS(row).findings.forEach((f) => out.push(["Google Ads", f.title + (f.confidence === "low" ? " (weak evidence)" : ""), f.investigate]));
+    window.MMI_SANITY_FINDINGS(row).forEach((f) => out.push(["Google Ads", f.title, f.investigate]));
+  }
+  const g = c.ga4 === undefined ? null : LIVE.ga4[c.ga4];
+  if (g && g.totals && g.previous) {
+    const down = (now, before, floor) => before >= floor && (now || 0) <= before * 0.7 ? Math.round(100 - 100 * (now || 0) / before) : 0;
+    const s = down(g.totals.sessions, g.previous.sessions, 100), k = down(g.totals.keyEvents, g.previous.keyEvents, 20);
+    if (s) out.push(["GA4", "Sessions down " + s + "%", GA_TODO]);
+    if (k) out.push(["GA4", "Key events down " + k + "%", GA_TODO]);
+    const a = c.ads === undefined ? null : ACCOUNTS[c.ads];
+    // Platform and GA4 numbers are never summed: this only compares their direction.
+    if (k && a && !a.error && a.before[1] > 0 && a.now[1] >= a.before[1] * 0.9) out.push(["GA4 + Ads", "GA4 key events fell " + k + "% while Google Ads conversions held", "The two disagree: check which Ads conversions are imported from GA4 and whether the GA4 key event or its tag broke."]);
+  }
+  return out;
+}
+// A change day counts as "worked" when the 7 days after it beat the 7 days before on CPA, on enough volume. Account level only: it cannot show which change did it.
+function worked(a) {
+  const rows = ((SECTIONDATA.accounts[a.name] || {}).changes || {}).rows || [], days = {};
+  rows.forEach((r) => { const d = r[0].slice(0, 10); days[d] = days[d] || {}; const k = r[1] + " " + r[2].toLowerCase(); days[d][k] = (days[d][k] || 0) + 1; });
+  let best = null;
+  Object.keys(days).forEach((d) => {
+    if (d < LIVE.dates[0] || d > LIVE.dates[1] || shift(d, 7) > TODAY || shift(d, -7) < DAILY.from) return; // only change days inside the picked range
+    const b = sumDays(a.name, [shift(d, -7), shift(d, -1)]), n = sumDays(a.name, [shift(d, 1), shift(d, 7)]);
+    if (b[1] < 30 || n[1] < 30 || n[0] < b[0] * 0.7) return; // low volume, or spend cut rather than efficiency gained
+    const drop = 1 - (n[0] / n[1]) / (b[0] / b[1]);
+    if (drop >= 0.15 && (!best || drop > best.drop)) best = { d, drop, b, n, what: days[d] };
+  });
+  if (!best) return null;
+  const list = Object.entries(best.what).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, v]) => v + " × " + k).join(", ");
+  return "CPA " + money(best.b[0] / best.b[1], a.cur, 2) + " → " + money(best.n[0] / best.n[1], a.cur, 2) + " (▼" + Math.round(best.drop * 100) + "%) in the 7 days after " + day(best.d)
+    + " (" + best.n[1] + " conv.). Changes that day: " + list + ". Followed by, not proven caused by.";
+}
+function improvementCard(judged) {
+  const rows = judged.map(({ c }) => {
+    const flags = improvementFlags(c), a = c.ads === undefined ? null : ACCOUNTS[c.ads], w = a && !a.error ? worked(a) : null;
+    return flags.length || w ? [c.name, flags, w, a && !a.error ? a.now[0] : 0] : null;
+  }).filter(Boolean).sort((x, y) => y[3] - x[3]);
+  const lines = (items) => { const d = el("div"); items.forEach((t) => d.append(el("div", t))); return d; };
+  const card = table("Improvement (" + rows.length + " clients) · " + LIVE.label, ["Client", "Issue", "What to do", "What worked"],
+    rows.map(([name, flags, w]) => [name, lines(flags.map(([src, issue]) => src + ": " + issue)), lines(flags.map(([, , todo]) => todo)), w || "–"]));
+  const gaReady = LIVE.ga4.some((g) => g.totals && g.previous && Object.keys(g.previous).length);
+  const note = el("div", (LIVE.ga4.length && !gaReady ? "GA4 flags are NOT checked for this range: GA4 figures are not loaded for it. " : LIVE.ga4.some((g) => g.derived) ? "GA4 flags use sessions only here (key events are not in the daily data). " : "") + "Flags use the app's own rules (a drop of 30% or more on a big enough base for GA4) against the previous period. Fixed to the loaded snapshot up to " + day(TODAY)
+    + ", not live. 'What to do' is a draft for you to check; nothing is changed in any account. 'What worked' only counts change days inside the picked range (changes are loaded for 11 Nov – 8 Dec), needs 30+ conversions in both weeks and links a change day to a CPA drop, without proving cause.", "dim");
+  return rows.length ? [card, note] : [el("div", "Improvement: no issues flagged for " + LIVE.label + (LIVE.prev ? "" : " (turn on a comparison to judge changes)") + ".", "dim")];
+}
+const TONE = { "No comparison": "",  Critical: "bad", "Needs attention": "", Stable: "good", Error: "bad" };
+const active = (a) => a.error || a.now[0] > 0;
+
+function tile(label, value, note, onclick) {
+  const b = button(undefined, onclick, "tile");
+  b.disabled = !onclick;
+  b.append(el("span", label, "dim"), el("span", value, "num"), el("span", note || "", "dim"));
+  return b;
+}
+let only = null, onlyFor = "";
+function pick(id, label, value, noteText) {
+  const b = tile(label, value, noteText, () => { only = only === id ? null : id; render(); });
+  b.setAttribute("aria-pressed", String(only === id));
+  return b;
+}
+// Numbers by size (▼ counts as negative), everything else by alphabet; empty cells always go last.
+function cellKey(text) {
+  const s = String(text).trim();
+  if (!s || /^(–|—|-|none|not found|not checked|no earlier figure)$/i.test(s)) return null;
+  const m = /^\d{4}-\d\d/.test(s) ? null : /^([▲▼]?)\s*(?:US)?[$₹]?\s*(-?\d[\d,]*(?:\.\d+)?)(?![\d-])/.exec(s);
+  return m ? (m[1] === "▼" ? -1 : 1) * Number(m[2].replace(/,/g, "")) : s.toLowerCase();
+}
+function compareCells(a, b, up) {
+  const x = cellKey(a), y = cellKey(b);
+  if (x === null || y === null) return (x === null) - (y === null);
+  const order = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "en", { numeric: true });
+  return up ? order : -order;
+}
+function table(title, head, rows) {
+  const card = el("section", undefined, "card"), wrap = el("div", undefined, "scroll"), t = el("table"), tr = el("tr");
+  head.forEach((h, col) => {
+    const th = el("th"), b = button(h, () => {
+      const up = th.ariaSort !== "ascending";
+      tr.children && Array.from(tr.children).forEach((other) => { other.ariaSort = null; });
+      th.ariaSort = up ? "ascending" : "descending";
+      const body = Array.from(t.children).slice(1);
+      t.replaceChildren(tr, ...body.sort((x, y) => compareCells(x.children[col].textContent, y.children[col].textContent, up)));
+    }, "sort");
+    th.append(b);
+    tr.append(th);
+  });
+  t.append(tr);
+  rows.forEach((r) => { const row = el("tr"); row.append(...r.map((c) => { if (!(c instanceof Node)) return el("td", c); const td = el("td"); td.append(c); return td; })); t.append(row); });
+  wrap.append(t);
+  card.append(el("h2", title), wrap);
+  return card;
+}
+function openAccount(i) { tab = "Google Ads"; section = "Summary"; account = i; render(); scrollTo(0, 0); }
+
+// One client = one exact normalised name (the app's rule). The aliases are spelling differences of the same business.
+const ALIAS = {}; // optional: map one tool's name for a client to another's
+const clientKey = (s) => { const k = window.MMI_SITES.key(s.replace(" (paused)", "")); return ALIAS[k] || k; };
+function clients() {
+  const map = new Map();
+  const add = (tool, name, label, i) => {
+    let k = clientKey(name);
+    if (map.has(k) && map.get(k)[tool] !== undefined) k = tool + i; // never overwrite: a second match gets its own card
+    if (!map.has(k)) map.set(k, { name: label });
+    map.get(k)[tool] = i;
+  };
+  ACCOUNTS.forEach((a, i) => add("ads", a.name, a.name, i));
+  LIVE.se.forEach((p, i) => add("se", p.name, p.name, i));
+  LIVE.ga4.forEach((p, i) => add("ga4", p.name.split(" · ")[0], p.name.split(" · ")[0], i));
+  LIVE.gsc.forEach((s, i) => add("gsc", s.name, s.name.replace(/^(sc-domain:|https?:\/\/)/, "").replace(/\/$/, ""), i));
+  return [...map.values()];
+}
+// [label, now, before, how to show it, lower is better]
+function kpi([label, now, before, show, lower]) {
+  const line = el("div", label + " " + (now === null || now === undefined ? "–" : show(now)));
+  if (now !== null && now !== undefined && before) {
+    const p = (now - before) / before * 100;
+    if (Math.abs(p) >= 0.5) line.append(el("span", (p > 0 ? " ▲" : " ▼") + num(Math.abs(p)) + "%", (p > 0) === Boolean(lower) ? "bad" : "good"));
+  }
+  return line;
+}
+function adsKpis(i) {
+  const a = ACCOUNTS[i];
+  if (a.error) return null;
+  return [["Spend", a.now[0], a.before[0], (v) => money(v, a.cur)], ["Conv.", a.now[1], a.before[1], conv],
+    ["CPA", cpa(a.now), cpa(a.before), (v) => money(v, a.cur, 2), true], ["Calls", a.now[4], a.before[4], num]];
+}
+function gscKpis(i) {
+  const s = LIVE.gsc[i], p = s.prev || [];
+  return s.now && [["Clicks", s.now[0], p[0], num], ["Impr.", s.now[1], p[1], num], ["CTR", s.now[2], p[2], pct], ["Position", s.now[3] || null, p[3], (v) => v.toFixed(1), true]];
+}
+function gaKpis(i) {
+  const g = LIVE.ga4[i], t = g.totals, p = g.previous || {};
+  const all = t && [["Sessions", t.sessions || 0, p.sessions, num], ["Users", t.totalUsers || 0, p.totalUsers, num],
+    ["Engaged", t.engagementRate || 0, p.engagementRate, pct], ["Key events", t.keyEvents || 0, p.keyEvents, num]];
+  return all && (g.derived ? all.slice(0, 1) : all); // matched dates only have daily sessions
+}
+function seKpis(i) {
+  const e = LIVE.se[i].engines[0];
+  if (!e) return null;
+  const s = summarise(e.rows.map(([keyword, now, before, now_date, before_date]) => ({ keyword, now, before, now_date, before_date })));
+  const average = (v) => (v === "–" ? null : Number(v));
+  return [["Top 10", s.top10[0], s.top10[1], num], ["Avg pos.", average(s.average[0]), average(s.average[1]), (v) => v.toFixed(1), true],
+    ["Improved", s.improved, null, num], ["Declined", s.declined, null, num]];
+}
+const TOOL_CARDS = [["ads", "Google Ads", adsKpis], ["gsc", "Search Console", gscKpis], ["ga4", "GA4", gaKpis], ["se", "SE Ranking", seKpis]];
+// The app's website flags: a drop of 30% or more on a base big enough to mean something.
+function siteDrops(c) {
+  const out = [];
+  if (LIVE.partial) return out;
+  const check = (label, now, before, floor) => { if (before >= floor && (now || 0) <= before * 0.7) out.push(label + " down " + num(100 - 100 * (now || 0) / before) + "%"); };
+  const g = c.ga4 === undefined ? null : LIVE.ga4[c.ga4], s = c.gsc === undefined ? null : LIVE.gsc[c.gsc];
+  if (g && g.totals && g.previous) { check("GA4 sessions", g.totals.sessions, g.previous.sessions, 100); check("Key events", g.totals.keyEvents, g.previous.keyEvents, 20); }
+  if (s && s.now && s.prev) check("Organic clicks", s.now[0], s.prev[0], 50);
+  return out;
+}
+function openTool(tool, name, i) {
+  tab = name; section = "Summary"; picked[name] = i;
+  if (tool === "ads") account = i;
+  render(); scrollTo(0, 0);
+}
+const COLOUR = { Critical: "red", "Needs attention": "amber", Stable: "green", "No ads running": "grey" };
+let showAll = false;
+// One client per file. Built only from what the page already holds; a draft for you to check, never sent.
+function clientReport(c) {
+  const out = [["Data export (draft)", c.name], ["Period", span(LIVE.dates), "Compared with", LIVE.prev ? span(LIVE.prev) : "no comparison"]];
+  const block = (title, head, rows) => out.push([], [title], head, ...rows);
+  const headline = (title, covers, list) => list && block(title + (covers ? " (" + span(covers) + ")" : ""), ["Measure", "This period", "Comparison period"],
+    list.map(([label, now, before]) => [label, now === null || now === undefined ? "" : Math.round(now * 10000) / 10000,
+      before === null || before === undefined || !LIVE.prev ? "" : Math.round(before * 10000) / 10000]));
+  if (c.ads !== undefined && !ACCOUNTS[c.ads].error) {
+    const a = ACCOUNTS[c.ads];
+    headline("Google Ads, " + a.cur, LIVE.dates, adsKpis(c.ads).concat([["Clicks", a.now[2], a.before[2]], ["Impressions", a.now[3], a.before[3]]]));
+    if (a.actions && a.actions.length) block("Conversions by action (all conversions)", ["Action", "Category", "All conv."], a.actions);
+  }
+  if (c.gsc !== undefined) {
+    const s = LIVE.gsc[c.gsc];
+    headline("Search Console", LIVE.gscDates, gscKpis(c.gsc));
+    [["Top queries", s.query], ["Top pages", s.page]].forEach(([title, rows]) => rows && rows.length && block(title, [title, "Clicks", "Impressions", "CTR", "Avg position"], rows));
+  }
+  if (c.ga4 !== undefined) headline("GA4", LIVE.dates, gaKpis(c.ga4));
+  if (c.se !== undefined) LIVE.se[c.se].engines.forEach((e) => block("Keyword rankings: " + e.engine, ["Keyword", "Position now", "At start", "Search volume"],
+    e.rows.map(([k, now, before, checkedNow, checkedBefore, volume]) => [k, now ?? (checkedNow ? "not found" : "not checked"), before ?? (checkedBefore ? "not found" : "not checked"), volume ?? ""])));
+  return out;
+}
+// Names, queries and keywords come from outside: stop a spreadsheet reading one as a formula.
+const csvCell = (v) => {
+  let s = String(v ?? "");
+  if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
+const toCsv = (rows) => "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
+function reportButton(c) {
+  const b = button("Download data (CSV)", async () => {
+    b.textContent = "Preparing…";
+    try {
+      const downloads = window.claude && await window.claude.use("downloads");
+      if (!downloads) { b.textContent = "Download not available in this view"; return; }
+      const slug = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      await downloads.save({ filename: slug + "_" + LIVE.dates[0] + "_to_" + LIVE.dates[1] + ".csv", data: toCsv(clientReport(c)) });
+      b.textContent = "Download data (CSV)";
+    } catch (e) {
+      b.textContent = e && e.code === "declined" ? "Download data (CSV)" : "Download failed (" + ((e && e.code) || "error") + ")";
+    }
+  }, "dl");
+  // Client / Internal PDF open this account in the Export Report tab, where the PDF is made.
+  const open = (version) => () => { tab = "Export Report"; section = version; picked["Export Report"] = Math.max(0, clients().findIndex((x) => x.name === c.name)); render(); scrollTo(0, 0); };
+  const box = el("div");
+  box.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+  box.append(b, button("Client PDF", open("Client version"), "dl"), button("Internal PDF", open("Internal team"), "dl"));
+  return box;
+}
+function overview() {
+  const judged = clients().map((c) => {
+    const h = c.ads === undefined ? { health: "No ads", reason: "", checks: [] } : health(ACCOUNTS[c.ads]);
+    const group = ["Critical", "Needs attention", "Stable"].includes(h.health) ? h.health : h.health === "Error" ? "Critical" : "No ads running";
+    return { c, h, group, drops: siteDrops(c) };
+  });
+  const rank = (x) => Object.keys(COLOUR).indexOf(x.group);
+  const spend = (x) => (x.c.ads === undefined || ACCOUNTS[x.c.ads].error ? 0 : ACCOUNTS[x.c.ads].now[0]);
+  judged.sort((x, y) => rank(x) - rank(y) || spend(y) - spend(x) || x.c.name.localeCompare(y.c.name));
+  const count = (g) => judged.filter((x) => x.group === g).length;
+  const urgent = judged.filter((x) => rank(x) <= 1 || x.drops.length);
+  const running = count("Critical") + count("Needs attention") + count("Stable");
+
+  const bento = el("div", undefined, "bento"), hello = el("section", undefined, "card wide"), hour = new Date().getHours();
+  hello.append(el("h2", hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"),
+    el("div", LIVE.label + " · " + span(LIVE.dates), "dim"), el("div", urgent.length + " of " + judged.length + " clients need a look."));
+  const gauge = el("section", undefined, "card wide"), ring = el("div", undefined, "ring"), share = running ? Math.round(100 * count("Stable") / running) : 0;
+  ring.style = "--p:" + share;
+  ring.append(el("span", share + "%"));
+  gauge.style = "text-align:center";
+  gauge.append(ring, el("div", "of ad accounts running are stable", "dim"));
+  bento.append(hello, gauge, ...Object.keys(COLOUR).map((g) => { const b = pick(g, LIVE.partial && g === "No ads running" ? "Not judged" : g, num(count(g)), "tap to show"); b.className = "tile " + COLOUR[g]; return b; }));
+
+  const matching = only ? judged.filter((x) => x.group === only) : judged;
+  const cards = (showAll ? matching : matching.slice(0, 3)).map(({ c, h, group, drops }) => {
+    const card = el("section", undefined, "card client " + COLOUR[group]), head = el("div", undefined, "line"), tools = el("div", undefined, "tools");
+    head.append(el("h2", c.name), el("span", h.health, "badge " + COLOUR[group]));
+    card.append(head);
+    if (["Critical", "Needs attention", "Error"].includes(h.health)) card.append(el("div", h.reason, h.health === "Needs attention" ? "dim" : "bad"));
+    drops.forEach((d) => card.append(el("div", d, "bad")));
+    h.checks.forEach((text) => card.append(el("div", "Check: " + text, "dim")));
+    TOOL_CARDS.forEach(([tool, name, read]) => {
+      const i = c[tool], rows = i === undefined ? null : read(i);
+      const b = button(undefined, i === undefined ? undefined : () => openTool(tool, name, i), "tool");
+      b.disabled = i === undefined;
+      const covers = tool === "gsc" ? LIVE.gscDates : LIVE.dates;
+      b.append(el("b", name), ...(rows && covers ? [el("div", span(covers), "dim")] : []), ...(rows ? rows.map(kpi) : [el("div", i === undefined ? "not connected" : "no data", "dim")]));
+      tools.append(b);
+    });
+    card.append(tools, reportButton(c));
+    return card;
+  });
+  return [bento, ...improvementCard(judged), el("div", "Tap a tool box for detail. Arrows compare with the period before; SE Ranking uses the first search engine.", "dim"),
+    el("h2", (only || (showAll ? "All clients" : "Top priority")) + " (" + cards.length + " of " + matching.length + ")"), ...cards,
+    ...(matching.length > 3 ? [button(showAll ? "Show top 3" : "Show all " + matching.length, () => { showAll = !showAll; render(); }, "more")] : [])];
+}
+
+const REPORTS = {
+  "Search terms": ["search_terms", "Search terms with spend and no conversions, highest cost first. Review before adding negatives; leave competitor names."],
+  "Conversion tracking": ["conversion_actions", "Conversion actions and how each is set up."],
+  "Change history": ["changes", "Latest account changes, 11 Nov – 8 Dec."],
+  "Budgets": ["campaigns", "Campaign budgets against spend, highest spend first."],
+  "Campaign QA": ["campaign_settings", "Campaign settings to check. The app's full QA checks are not on this page."],
+};
+const sectionNote = () => el("div", "Fixed to " + span([SECTIONDATA.start, SECTIONDATA.end]) + ": the date range above does not change this section. Read-only.", "dim");
+function report(a) {
+  const [kind, about] = REPORTS[section], data = (SECTIONDATA.accounts[a.name] || {})[kind];
+  if (!data) return [el("div", "Not loaded: this account had no spend in the last 30 days.", "card")];
+  if (data.error) return [el("div", "Could not load: " + data.error, "card")];
+  if (!data.total) return [sectionNote(), el("div", "Nothing to show for this account.", "card")];
+  return [sectionNote(), el("div", about, "dim"), table(section + " (" + data.rows.length + " of " + data.total + ")", data.head, data.rows)];
+}
+// The app's own findings for this account, on the last 30 days against the 30 before.
+function plan(a) {
+  const b = BASE_ADS.find((x) => x.name === a.name);
+  const row = { currency: b.cur, current: metrics(b.now), previous: metrics(b.before), by_action: b.actions.map(([action, category, conversions]) => ({ action, category, conversions })) };
+  const found = [...window.MMI_ASSESS(row).findings, ...window.MMI_SANITY_FINDINGS(row)];
+  const order = { critical: 0, high: 1, medium: 2, low: 3 };
+  found.sort((x, y) => order[x.sev] - order[y.sev]);
+  const wasted = ((SECTIONDATA.accounts[a.name] || {}).search_terms || {}).total;
+  const steps = found.map((f) => [f.sev, f.title, f.investigate]);
+  if (wasted) steps.push(["review", wasted + " search terms spent with no conversions", "Open Search terms and mark the irrelevant ones."]);
+  return [sectionNote(), steps.length ? table("Optimisation plan", ["Priority", "Issue", "What to check"], steps) : el("div", "No issue found by the app's rules.", "card")];
+}
+function googleAds() {
+  const a = ACCOUNTS[account];
+  if (!a.error && REPORTS[section]) return report(a);
+  if (!a.error && section === "Optimisation plan") return plan(a);
+  if (a.error) return [el("div", "This account could not be loaded.", "card")];
+  if (section === "Conversions by action") {
+    if (!a.actions) return [el("div", "Conversions by action are not loaded for this date range. Pick a listed preset.", "card")];
+    if (!a.actions.length) return [el("div", "No conversion actions recorded in this period.", "card")];
+    return [el("div", "All conversions, including actions not counted in the Conversions figure. " + span(LIVE.dates) + ".", "dim"),
+      table("Conversions by action", ["Action", "Category", "All conv."], a.actions.map((x) => [x[0], x[1], conv(x[2])]))];
+  }
+  const labels = ["Spend", "Conversions", "Clicks", "Impressions", "Phone calls"];
+  const show = (m, i) => (i === 0 ? money(m[0], a.cur, 2) : i === 1 ? conv(m[1]) : num(m[i]));
+  const grid = el("section", undefined, "grid"), c = cpa(a.now), p = cpa(a.before);
+  labels.forEach((l, i) => grid.append(tile(l, show(a.now, i), change(a.now[i], a.before[i]), i === 1 ? () => { section = "Conversions by action"; render(); } : undefined)));
+  grid.append(tile("Cost per conversion", c === null ? "none" : money(c, a.cur, 2), change(c, p)));
+  return [grid, reportButton(clients().find((c) => c.ads === account)), table("This period vs comparison", ["Measure", span(LIVE.dates), LIVE.prev ? span(LIVE.prev) : "no comparison"],
+    labels.map((l, i) => [l, show(a.now, i), LIVE.prev ? show(a.before, i) : "–"]))];
+}
+
+const picked = { "Export Report": 0, "Google Ads": 0, "Search Console": -1, "GA4": 0, "SE Ranking": 0 };
+const pct = (v) => (100 * v).toFixed(2) + "%";
+const note = (text) => el("div", text, "card");
+// Search Console metrics are [clicks, impressions, ctr, position]; a lower position is better.
+const GSC = [["Clicks", (v) => num(v)], ["Impressions", (v) => num(v)], ["CTR", pct], ["Avg position", (v) => (v ? v.toFixed(1) : "–")]];
+function gscMove(i, now, prev) {
+  const diff = now - prev;
+  if (!prev || !diff || (i === 3 && !now)) return "";
+  const size = Math.abs(diff);
+  return (diff > 0 ? " ▲ " : " ▼ ") + (i === 2 ? (100 * size).toFixed(2) + " pts" : i === 3 ? size.toFixed(1) : Math.round(100 * size / prev) + "%");
+}
+function searchConsole() {
+  const i = picked["Search Console"], head = GSC.map((c) => c[0]);
+  if (i < 0) {
+    const rows = LIVE.gsc.map((s, n) => [s, n]).sort((a, b) => (b[0].now ? b[0].now[0] : -1) - (a[0].now ? a[0].now[0] : -1));
+    return [table("All properties (" + rows.length + ")", ["Property", ...head], rows.map(([s, n]) => [
+      button(s.name, () => { picked["Search Console"] = n; render(); scrollTo(0, 0); }),
+      ...GSC.map(([, show], k) => (s.now ? show(s.now[k]) + (s.prev ? gscMove(k, s.now[k], s.prev[k]) : "") : "–"))]))];
+  }
+  const s = LIVE.gsc[i];
+  if (!s.now) return [note(s.error || "No data for this property.")];
+  const grid = el("section", undefined, "grid");
+  GSC.forEach(([label, show], k) => grid.append(pick(k, label, show(s.now[k]), s.prev ? "was " + show(s.prev[k]) + gscMove(k, s.now[k], s.prev[k]) : "no earlier figure")));
+  const key = section === "Pages" ? "page" : "query", title = key === "page" ? "Top pages" : "Top queries";
+  const rows = [...(s[key] || [])];
+  if (only !== null) rows.sort((a, b) => (only === 3 ? a[4] - b[4] : b[only + 1] - a[only + 1]));
+  return [grid, rows.length ? table(title + (only === null ? " (first " + rows.length + ")" : " (these " + rows.length + ", sorted by " + GSC[only][0] + ")"), [title, ...head], rows.map((r) => [r[0], ...GSC.map(([, show], k) => show(r[k + 1]))]))
+    : note(s.error || "No " + title.toLowerCase() + " loaded for this property.")];
+}
+
+const GA4_VIEWS = { Overview: "overview", Traffic: "traffic", "Google Ads traffic": "ads", Keywords: "keywords", "UTM tags": "utm", Events: "events", Locations: "geo", Pages: "pages" };
+const CARDS = [["sessions", "Sessions"], ["totalUsers", "Users"], ["newUsers", "New users"], ["engagementRate", "Engagement rate"], ["keyEvents", "Key events"]];
+const label = (m) => m.replace(/([A-Z])/g, " $1").toLowerCase().replace(/^./, (c) => c.toUpperCase());
+const gaValue = (m, v) => (/Rate$/.test(m) ? pct(v) : num(v, v % 1 ? 1 : 0));
+function ga4() {
+  const p = LIVE.ga4[picked.GA4];
+  if (!p) return [note("No GA4 properties are connected.")];
+  const parts = [];
+  if (section === "Overview" && p.totals) {
+    const grid = el("section", undefined, "grid");
+    if (p.derived) parts.push(note("Matched dates: only daily sessions are available. Untick \"Match tool dates\" for users, key events and the tables (loaded for the 7, 14 and 30-day presets ending 8 Dec)."));
+    CARDS.filter(([m]) => !p.derived || m === "sessions").forEach(([m, name]) => grid.append(pick(m, name, gaValue(m, p.totals[m] || 0), change(p.totals[m] || 0, (p.previous || {})[m] || 0))));
+    parts.push(grid);
+  }
+  if (p.error) parts.push(note(p.error));
+  (p.views[GA4_VIEWS[section]] || []).map((t) => {
+    const k = t.metrics.indexOf(only) + 1;
+    return k ? { ...t, rows: [...t.rows].sort((a, b) => b[k] - a[k]) } : t;
+  }).forEach((t) => parts.push(t.rows.length
+    ? table(t.title + " (first " + t.rows.length + ")", [t.title, ...t.metrics.map(label)], t.rows.map((r) => [r[0], ...t.metrics.map((m, k) => gaValue(m, r[k + 1]))]))
+    : note(t.title + ": no rows in this period.")));
+  return parts;
+}
+
+// summarise and drops are copied from the app's seranking.js so the counts match.
+const summarise = (rows) => {
+  const top = (key, n) => rows.filter((r) => r[key] && r[key] <= n).length;
+  const both = rows.filter((r) => r.now && r.before);
+  const avg = (key) => both.length ? (both.reduce((sum, r) => sum + r[key], 0) / both.length).toFixed(1) : '–';
+  return { top3: [top('now', 3), top('before', 3)], top10: [top('now', 10), top('before', 10)],
+    notFound: [rows.filter((r) => !r.now && r.now_date).length, rows.filter((r) => !r.before && r.before_date).length],
+    average: [avg('now'), avg('before')],
+    improved: both.filter((r) => r.now < r.before).length, declined: both.filter((r) => r.now > r.before).length,
+    gained: rows.filter((r) => r.now && !r.before).length, lost: rows.filter((r) => !r.now && r.before).length };
+};
+const drops = (rows) => {
+  const out = (r) => !r.now && r.now_date;
+  return rows.filter((r) => r.before && (out(r) || r.now > r.before))
+    .sort((a, b) => Boolean(out(b)) - Boolean(out(a)) || (out(a) ? a.before - b.before : (b.now - b.before) - (a.now - a.before)))
+    .slice(0, 5);
+};
+const rankTable = (title, rows) => table(title, ["Keyword", "Now", "At start", "Change", "Volume"], rows.map((r) => {
+  const move = r.now && r.before ? r.before - r.now : null;
+  const where = (pos, checked) => (pos ?? (checked ? "not found" : "not checked"));
+  return [r.keyword, where(r.now, r.now_date), where(r.before, r.before_date),
+    el("span", move === null ? "–" : move > 0 ? "▲ " + move : move < 0 ? "▼ " + -move : "0", move > 0 ? "good" : move < 0 ? "bad" : ""), r.volume ?? "–"];
+}));
+const SE_FILTERS = {
+  top3: ["Top 3", (r) => r.now && r.now <= 3], top10: ["Top 10", (r) => r.now && r.now <= 10],
+  avg: ["Found both times", (r) => r.now && r.before], improved: ["Improved", (r) => r.now && r.before && r.now < r.before],
+  declined: ["Declined", (r) => r.now && r.before && r.now > r.before], notFound: ["Not found", (r) => !r.now && r.now_date],
+};
+function seRanking() {
+  const p = LIVE.se[picked["SE Ranking"]];
+  if (p.error) return [note(p.error)];
+  if (!p.engines.length) return [note("No ranking checks in this period.")];
+  return p.engines.flatMap((e) => {
+    const rows = e.rows.map(([keyword, now, before, now_date, before_date, volume]) => ({ keyword, now, before, now_date, before_date, volume }));
+    if (section === "All keywords") return [rankTable(e.engine + " (" + rows.length + " keywords)", rows)];
+    const s = summarise(rows), grid = el("section", undefined, "grid"), worst = drops(rows);
+    grid.append(pick("top3", "Top 3", num(s.top3[0]), "was " + s.top3[1]), pick("top10", "Top 10", num(s.top10[0]), "was " + s.top10[1]),
+      pick("avg", "Avg position", s.average[0], "was " + s.average[1]), pick("improved", "Improved", num(s.improved), "plus " + s.gained + " newly found"),
+      pick("declined", "Declined", num(s.declined), "plus " + s.lost + " dropped out"), pick("notFound", "Not found", num(s.notFound[0]), "was " + s.notFound[1]));
+    const list = only ? rows.filter(SE_FILTERS[only][1]) : worst;
+    const title = only ? SE_FILTERS[only][0] + " (" + list.length + ")" : "Biggest drops";
+    return [el("h2", e.engine), grid, list.length ? rankTable(title, list) : note(only ? SE_FILTERS[only][0] + ": no keywords." : "No keyword dropped.")];
+  });
+}
+
+// Export Report: same report template as the app (report.js is copied from the app's export.js), built from the figures loaded on this page.
+function exportData(c, audience) {
+  const a = c.ads === undefined ? null : ACCOUNTS[c.ads];
+  const hasAds = a && !a.error;
+  const rows = (r) => (hasAds ? (DAILY.accounts[a.name] || []).filter((x) => x[0] >= r[0] && x[0] <= r[1]).map((x) => ({ day: x[0], campaign: "All campaigns", cost: x[1], conv: x[2], clicks: x[3], impr: x[4], calls: x[5] })) : []);
+  const missing = ["Search terms: not loaded for this view", "Campaign breakdown: not loaded for this view", "Call details: not loaded for this view"];
+  let organic = null, ranking = null;
+  const s = c.gsc === undefined ? null : LIVE.gsc[c.gsc];
+  if (s && s.now && s.prev && LIVE.gscDates) {
+    const o = (v) => ({ clicks: v[0], impressions: v[1], ctr: v[2], position: v[3] });
+    organic = { site: s.name, start: LIVE.gscDates[0], end: LIVE.gscDates[1], now: o(s.now), prev: o(s.prev), queries: (s.query || []).map((r) => ({ key: r[0], clicks: r[1], impressions: r[2], ctr: r[3], position: r[4] })), pages: [] };
+  } else if (s) missing.push("Search Console: no comparison figures for these dates");
+  const p = c.se === undefined ? null : LIVE.se[c.se];
+  const engines = p ? p.engines.map((e) => ({ engine: e.engine, keywords: e.rows.map(([keyword, now, before, now_date, before_date, volume]) => ({ keyword, now, before, now_date, before_date, volume })) })).filter((e) => e.keywords.length) : [];
+  if (engines.length) ranking = { project: p.name, engines };
+  else if (p) missing.push("SE Ranking: no checks for these dates");
+  return { account: c.name, audience, currency: hasAds ? a.cur : "USD", start: LIVE.dates[0], end: LIVE.dates[1], prevStart: LIVE.prev[0], prevEnd: LIVE.prev[1],
+    partial: LIVE.dates[1] >= TODAY, daily: rows(LIVE.dates), dailyBefore: rows(LIVE.prev), terms: null, noCampaigns: true, calls: null, callsBefore: null,
+    organic, ranking, missing, readOn: new Date(TODAY + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) };
+}
+function exportReport() {
+  const c = clients()[picked["Export Report"]], client = section !== "Internal team";
+  if (!c) return [note("Pick an account.")];
+  if (!LIVE.prev) return [note("Pick a comparison period (not \"No comparison\") above: the report compares two periods.")];
+  const html = window.MMI_REPORT.buildReport(exportData(c, client ? "client" : "internal"));
+  const slug = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "_" + (client ? "client" : "internal") + "_" + LIVE.dates[0] + "_to_" + LIVE.dates[1];
+  const frame = el("iframe"); // same-origin so the PDF prints only the report
+  frame.setAttribute("sandbox", "allow-same-origin allow-modals");
+  frame.title = "Report preview"; frame.srcdoc = html; frame.style.cssText = "width:100%;height:70vh;border:1px solid var(--line);border-radius:10px;background:#fff";
+  const status = el("div", "", "dim"); status.setAttribute("role", "status");
+  const pdf = button("Download PDF", () => {
+    document.title = slug; // the browser suggests this as the PDF file name
+    status.textContent = "In the print window choose Save as PDF.";
+    try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch { status.textContent = "Printing is blocked in this view. Use Save as file, then open it and print to PDF."; }
+  }, "dl");
+  const file = button("Save as file (HTML)", async () => {
+    try {
+      const downloads = window.claude && await window.claude.use("downloads");
+      if (!downloads) { status.textContent = "Download not available in this view."; return; }
+      await downloads.save({ filename: slug + ".html", data: html });
+      status.textContent = "Saved. Open it and print to PDF.";
+    } catch (e) { status.textContent = e && e.code === "declined" ? "" : "Download failed (" + ((e && e.code) || "error") + ")"; }
+  }, "dl");
+  return [el("div", (client ? "Client version: actual figures, no warnings or advice." : "Internal version: adds warnings and what to do in the next 7 days. Do not forward to clients.") + " " + span(LIVE.dates) + " against " + span(LIVE.prev)
+    + ". A draft for your review; nothing is sent. Search terms, campaign split and call details are not loaded on this page, so those parts are left out; the app's Export Report has them.", "dim"), pdf, file, status, frame];
+}
+const SCREENS = {
+  "Export Report": { names: () => clients().map((c) => c.name), sections: () => ["Client version", "Internal team"], show: exportReport },
+  "Google Ads": { names: () => ACCOUNTS.map((a) => a.name), sections: () => SECTIONS, show: () => { account = picked["Google Ads"]; return googleAds(); } },
+  "Search Console": { names: () => LIVE.gsc.map((s) => s.name), all: "All properties", sections: () => (picked["Search Console"] < 0 ? [] : ["Queries", "Pages"]), show: searchConsole },
+  "GA4": { names: () => LIVE.ga4.map((p) => p.name), sections: () => Object.keys(GA4_VIEWS), show: ga4 },
+  "SE Ranking": { names: () => LIVE.se.map((p) => p.name), sections: () => ["Summary", "All keywords"], show: seRanking },
+};
+function menu(id, names, selected, pick) {
+  $(id).replaceChildren(...names.map((n) => { const b = button(n, () => { pick(n); render(); }); if (n === selected) b.setAttribute("aria-current", "page"); return b; }));
+}
+function render() {
+  menu("tabs", TOOLS, tab, (n) => { tab = n; section = "Summary"; only = null; });
+  const screen = SCREENS[tab];
+  $("bar").hidden = !screen;
+  const sections = screen ? screen.sections() : [];
+  $("side").hidden = !sections.length;
+  if (screen) {
+    if (tab === "Google Ads") picked[tab] = account;
+    const options = screen.names().map((name, i) => [name, i]);
+    if (screen.all) options.unshift([screen.all, -1]);
+    $("account").replaceChildren(...options.map(([name, i]) => { const o = el("option", name); o.value = i; return o; }));
+    $("account").value = picked[tab];
+    if (sections.length && !sections.includes(section)) section = sections[0];
+    menu("side", sections, section, (n) => { section = n; });
+  }
+  // A filter belongs to one screen: drop it when the tab, account, section or period changes.
+  const here = [tab, picked[tab], section, LIVE.dates, LIVE.prev].join("|");
+  if (here !== onlyFor) { only = null; onlyFor = here; }
+  $("view").replaceChildren(...(screen ? screen.show() : overview()));
+}
+// Google Ads figures are totalled from daily rows, so any range works. The other tools only exist for loaded presets.
+const BASE_ADS = ACCOUNTS;
+const day = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: d < "2026-01-01" ? "numeric" : undefined, timeZone: "UTC" });
+const span = ([a, b]) => (a === b ? day(a) : day(a) + " – " + day(b));
+const shift = (d, days) => new Date(Date.parse(d) + days * 864e5).toISOString().slice(0, 10);
+const yearBack = (d) => (Number(d.slice(0, 4)) - 1) + (d.slice(4) === "-02-29" ? "-02-28" : d.slice(4));
+const TODAY = DAILY.to; // last day with loaded data: other presets anchor here
+// Real date, US Central (shortcut: one zone for all accounts). Today/Yesterday follow it; the rest wait for fresh data.
+const NOW = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+// Matched dates: every tool ends on Search Console's last day, which runs behind the others. Untick the box to end each preset on the last Ads day instead.
+let MATCH = true;
+const presets = () => {
+  const E = MATCH ? DAILY2.gsc.to : TODAY;
+  const monday = shift(E, -new Date(E + "T00:00:00Z").getUTCDay()); // Google Ads weeks start on Sunday
+  const monthStart = E.slice(0, 8) + "01", lastMonthEnd = shift(monthStart, -1);
+  return [
+    ["today", "Today (" + day(NOW) + ")", NOW, NOW], ["yesterday", "Yesterday (" + day(shift(NOW, -1)) + ")", shift(NOW, -1), shift(NOW, -1)],
+    ["thisweek", "This week (Sun – today)", monday, E], ["7", "Last 7 days", shift(E, -6), E],
+    ["lastweek", "Last week (Sun – Sat)", shift(monday, -7), shift(monday, -1)], ["14", "Last 14 days", shift(E, -13), E],
+    ["thismonth", "This month", monthStart, E], ["30", "Last 30 days", shift(E, -29), E],
+    ["lastmonth", "Last month", lastMonthEnd.slice(0, 8) + "01", lastMonthEnd], ["all", "All loaded (from " + day(DAILY.from) + ")", DAILY.from, E],
+    ["custom", "Custom", null, null],
+  ];
+};
+// Daily Search Console, GA4 (sessions only) and SE Ranking figures, so any range can be totalled (daily2.js).
+const inside = (r, d) => r && r[0] >= d.from && r[1] <= d.to;
+function gscSum(days, r) { // position is weighted by impressions
+  let c = 0, i = 0, w = 0;
+  Object.keys(days).forEach((d) => { if (d >= r[0] && d <= r[1]) { c += days[d][0]; i += days[d][1]; w += days[d][1] * days[d][2]; } });
+  return [c, i, i ? c / i : 0, i ? Math.round(w / i * 1000) / 1000 : 0];
+}
+function derivedGsc(name, dates, prev) {
+  const G = DAILY2.gsc;
+  if (!inside(dates, G)) return { name, now: null, prev: null, error: "Search Console is loaded from " + day(G.from) + " to " + day(G.to) + "; this range is outside it." };
+  const s = G.sites[name] || {};
+  return { name, now: gscSum(s, dates), prev: inside(prev, G) ? gscSum(s, prev) : null, query: [], page: [], error: "Top queries and pages are loaded only for the 7, 14 and 30-day presets." };
+}
+function derivedGa4(name, dates, prev) {
+  const A = DAILY2.ga4, d = A.properties[name];
+  if (!d || !inside(dates, A)) return { name, views: {}, error: "GA4 daily figures are not loaded for this date range." };
+  const sum = (r) => Object.keys(d).reduce((t, k) => t + (k >= r[0] && k <= r[1] ? d[k] : 0), 0);
+  return { name, views: {}, derived: true, totals: { sessions: sum(dates) }, previous: inside(prev, A) ? { sessions: sum(prev) } : {} };
+}
+function derivedSe(name, dates) {
+  const S = DAILY2.se, engines = S.projects[name];
+  if (!engines || !inside(dates, S)) return { name, engines: [], error: "SE Ranking daily checks are not loaded for this date range." };
+  const pos = (row, i) => (row && row[i] > 0 ? row[i] : null), checked = (row, i) => Boolean(row && row[i] >= 0);
+  return { name, engines: engines.map((e) => {
+    const a = e.days[dates[0]], b = e.days[dates[1]];
+    return { engine: e.engine, rows: e.words.map(([kw, vol], i) => [kw, pos(b, i), pos(a, i), checked(b, i), checked(a, i), vol]) };
+  }) };
+}
+const COMPARES = [["previous", "Previous period"], ["year", "Same period last year"], ["custom", "Custom"], ["none", "No comparison"]];
+const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+function sumDays(name, range) {
+  const out = [0, 0, 0, 0, 0];
+  (DAILY.accounts[name] || []).forEach((r) => { if (r[0] >= range[0] && r[0] <= range[1]) for (let k = 0; k < 5; k++) out[k] += r[k + 1]; });
+  return out.map((v) => Math.round(v * 100) / 100);
+}
+function chosenRange() {
+  const key = $("period").value, preset = presets().find((p) => p[0] === key);
+  if (key !== "custom") return [preset[2], preset[3]];
+  const clamp = (d, fallback) => (!d ? fallback : d < DAILY.from ? DAILY.from : d > NOW ? NOW : d);
+  const a = clamp($("from").value, shift(TODAY, -6)), b = clamp($("to").value, TODAY);
+  return a <= b ? [a, b] : [b, a];
+}
+function compareRange(dates) {
+  const mode = $("compare").value, length = (Date.parse(dates[1]) - Date.parse(dates[0])) / 864e5 + 1;
+  if (mode === "none") return null;
+  if (mode === "year") return [yearBack(dates[0]), yearBack(dates[1])];
+  if (mode === "previous") return [shift(dates[0], -length), shift(dates[0], -1)];
+  const a = $("cfrom").value, b = $("cto").value;
+  return a && b ? (a <= b ? [a, b] : [b, a]) : null;
+}
+function setDates() {
+  const dates = chosenRange(), asked = compareRange(dates), loaded = asked && asked[0] >= DAILY.from && asked[1] <= TODAY;
+  const prev = loaded ? asked : null, previousMode = $("compare").value === "previous";
+  const stored = Object.values(PERIODS).find((p) => same(p.dates, dates));
+  const storedG = Object.values(PERIODS).find((p) => p.gscDates && same(p.gscDates, dates)) || stored; // matched dates hit the stored Search Console set
+  const base = PERIODS["30"];
+  LIVE = {
+    dates, prev, partial: dates[0] === dates[1] && dates[1] >= TODAY,
+    label: $("period").value === "custom" ? "Custom range" : presets().find((p) => p[0] === $("period").value)[1],
+    gscDates: storedG ? storedG.gscDates : inside(dates, DAILY2.gsc) ? dates : null,
+    // The stored Search Console and GA4 changes are against the previous period only: hide them for any other comparison.
+    gsc: storedG ? storedG.gsc.map((s) => (previousMode ? s : { ...s, prev: null })) : base.gsc.map((s) => derivedGsc(s.name, dates, prev)),
+    ga4: stored ? stored.ga4.map((p) => (previousMode ? p : { ...p, previous: {} })) : base.ga4.map((p) => derivedGa4(p.name, dates, prev)),
+    se: stored ? stored.se : base.se.map((p) => derivedSe(p.name, dates)),
+  };
+  ACCOUNTS = BASE_ADS.map((b) => (!DAILY.accounts[b.name] ? { name: b.name, cur: b.cur, error: true }
+    : { name: b.name, cur: b.cur, now: sumDays(b.name, dates), before: prev ? sumDays(b.name, prev) : [0, 0, 0, 0, 0],
+      actions: stored && stored.ads ? (stored.ads.find((a) => a.name === b.name) || {}).actions || []
+        : same(dates, base.dates) ? b.actions : null }));
+  $("custom").hidden = $("period").value !== "custom";
+  $("ccustom").hidden = $("compare").value !== "custom";
+  $("note").textContent = "Real figures, internal only. " + span(dates) + (prev ? ", compared with " + span(prev) : ", no comparison")
+    + (asked && !loaded ? " (" + span(asked) + " is older than the loaded data)" : "") + ". US account dates; " + day(TODAY) + " was still running when read."
+    + (dates[1] > TODAY && LIVE_ROWS && LIVE_ROWS.used && dates[1] <= NOW ? " " + day(NOW) + " comes from the live Sheet (updated " + LIVE_ROWS.stamp + "): a part day, so conversions and calls are still arriving." : dates[1] > TODAY ? " No data loaded after " + day(TODAY) + " yet, so those days show zero." : "")
+    + (MATCH ? " Dates matched: every tool ends on " + day(DAILY2.gsc.to) + ", Search Console's last day, so Ads and GA4 leave out their newest days. Conversions by action, GA4 key events and GA4 tables are not available in this view." : "")
+    + (LIVE.gscDates && !same(LIVE.gscDates, dates) ? " Search Console covers " + span(LIVE.gscDates) + "." : "");
+}
+const option = ([value, text]) => { const o = el("option", text); o.value = value; return o; };
+$("period").replaceChildren(...presets().map(option));
+$("match").onchange = () => { MATCH = $("match").checked; const k = $("period").value; $("period").replaceChildren(...presets().map(option)); $("period").value = k; setDates(); render(); };
+$("compare").replaceChildren(...COMPARES.map(option));
+$("period").value = "30";
+$("compare").value = "previous";
+["from", "to", "cfrom", "cto"].forEach((id) => { $(id).min = DAILY.from; $(id).max = NOW > TODAY ? NOW : TODAY; });
+$("from").value = shift(TODAY, -6);
+$("to").value = TODAY;
+["period", "compare", "from", "to", "cfrom", "cto"].forEach((id) => { $(id).onchange = () => { setDates(); render(); }; });
+setDates();
+// Today's Google Ads figures come from the private Sheet (refreshed by a script on the user's PC) and are added to the daily Ads data.
+let LIVE_ROWS = null, LIVE_KEY = "";
+const liveNum = (v) => Number(String(v).replace(/[^0-9.\-]/g, "")) || 0;
+function applyLive(values) {
+  const rows = (values || []).slice(1).filter((r) => r && r[0] && r[1]);
+  const dayOf = (v) => String(v).replace(/^'/, "").slice(0, 10);
+  // The Sheet holds yesterday and today. Yesterday in the loaded data was read part-way through that day, so the Sheet's full day replaces it.
+  const days = new Set(rows.map((r) => dayOf(r[1])));
+  Object.keys(DAILY.accounts).forEach((n) => { DAILY.accounts[n] = DAILY.accounts[n].filter((r) => !days.has(r[0])); });
+  let used = 0;
+  rows.forEach((r) => {
+    const list = DAILY.accounts[r[0]], d = dayOf(r[1]);
+    if (!list) return;
+    list.push([d, liveNum(r[2]), liveNum(r[5]), liveNum(r[3]), liveNum(r[4]), liveNum(r[6])]); // cost, conversions, clicks, impressions, calls
+    if (d === NOW) used++;
+  });
+  LIVE_ROWS = { used, total: Object.keys(DAILY.accounts).length, stamp: String((rows[0] || [])[8] || "").replace(/^'/, "") };
+  return LIVE_ROWS;
+}
+// Reads the private Sheet. Today's rows are merged in; yesterday and older stay as loaded.
+(async () => {
+  const say = (text, cls) => { $("live").textContent = text; $("live").className = cls || "dim"; };
+  const mcp = window.claude && await window.claude.use("mcp");
+  if (!mcp) return say("Live link: not available in this view. Figures are a fixed snapshot.");
+  mcp.watchTool("Google Sheets", "get_values", { spreadsheetId: "YOUR-GOOGLE-SHEET-ID", range: "A1:I300" }, (event) => {
+    if (event.type === "data") {
+      let payload = event.result && event.result.payload;
+      try { if (typeof payload === "string") payload = JSON.parse(payload); } catch { /* shown below */ }
+      const values = payload && payload.values;
+      if (!values || !values[0] || !values[0][0]) return say("Live link: connected, but the Sheet answer was not understood.", "bad");
+      const key = JSON.stringify(values);
+      if (key === LIVE_KEY) return; // nothing new: do not redraw
+      LIVE_KEY = key;
+      const r = applyLive(values);
+      say(r.used ? "Live: today's Google Ads figures for " + r.used + " of " + r.total + " accounts, Sheet updated " + r.stamp + ". Search Console, GA4 and SE Ranking stay fixed." : "Live link OK, but the Sheet has no rows for " + NOW + " yet.", r.used ? "good" : "dim");
+      setDates(); render();
+    } else if (event.type === "error") {
+      say("Live link failed: " + ((event.error && (event.error.code || event.error.message)) || "unknown error"), "bad");
+    }
+  });
+})().catch((e) => { $("live").textContent = "Live link failed: " + ((e && (e.code || e.message)) || "unknown error"); });
+$("account").onchange = () => { picked[tab] = Number($("account").value); if (tab === "Google Ads") account = picked[tab]; render(); };
+render();
+</script>
+</body>
+</html>

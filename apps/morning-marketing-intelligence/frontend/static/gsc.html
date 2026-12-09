@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search Console — Morning Intelligence</title>
+<link rel="stylesheet" href="seo.css">
+</head>
+<body>
+<a href="/">← Morning Intelligence</a>
+<h1>Search Console</h1>
+<div class="bar">
+  <label>From <input type="date" id="start"></label>
+  <label>To <input type="date" id="end"></label>
+  <button id="load" type="button">Load</button>
+  <a class="btn" id="connect" href="/auth/google/start-gsc" hidden>Connect Search Console (read-only)</a>
+  <button id="disconnect" type="button" hidden>Disconnect</button>
+</div>
+<p id="msg" role="status"></p>
+<div id="detail"></div>
+<div id="list">
+  <input type="search" id="find" placeholder="Find a property" aria-label="Find a property">
+  <label>Sort <select id="sort"><option value="">Most clicks</option><option value="drop">Biggest drop in clicks</option></select></label>
+  <div id="sites"></div>
+</div>
+<script src="gsc.js"></script>
+</body>
+</html>

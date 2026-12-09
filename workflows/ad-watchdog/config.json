@@ -1,0 +1,53 @@
+{
+  "_note": "Daily Ad Watchdog settings. All rule thresholds live here, not in the code. Read-only: nothing here can change an ad account.",
+  "app_base_url": "http://127.0.0.1:8000",
+  "connection_id": "PUT-YOUR-CONNECTION-ID-HERE",
+  "report_hour_ist": 9,
+
+  "recent_days": 3,
+  "baseline_days": 7,
+  "_lag_note": "Conversion rules use a window ending this many days before the last complete day: store visits / local actions / imports report late (typically ~2 days).",
+  "conversion_lag_days": 2,
+  "_conv_baseline_note": "Conversions are compared with a longer normal, so one unusual week (e.g. a burst of cheap conversions) does not become 'normal'.",
+  "conversion_baseline_days": 28,
+
+  "_money_note": "Money thresholds below are in USD. Accounts in other currencies multiply them by currency_scale.",
+  "currency_scale": { "USD": 1, "INR": 85 },
+  "skip_accounts_with_10_day_spend_below": 20,
+  "_parallel_note": "Accounts read at the same time. n8n stops a Code step after 300 s; 5 keeps a full run near 1-2 minutes.",
+  "parallel_accounts": 5,
+  "exclude_account_names": [],
+
+  "rules": {
+    "conv_down":       { "amber_pct": 40, "red_pct": 70, "min_normal": 10 },
+    "calls_down":      { "amber_pct": 40, "red_pct": 70, "min_normal": 10 },
+    "budget_limited": { "lost_is_pct": 30, "min_recent_spend": 50 },
+    "campaign_never_converts": { "min_spend": 150 },
+    "roas_drop":       { "below_pct_of_baseline": 70, "min_recent_spend": 75, "min_baseline_conv": 10, "min_baseline_roas": 1 },
+    "_cpa_note": "CPA is flagged only if it is up by the % AND the conversion count is too low to be chance (Poisson p-value; expected = recent spend / normal CPA).",
+    "cpa_up":          { "amber_pct": 30, "red_pct": 60, "amber_p": 0.05, "red_p": 0.01, "campaign_max_level": "AMBER",
+                         "min_recent_spend": 75, "min_baseline_conv_account": 10, "min_baseline_conv_campaign": 6, "min_baseline_cpa": 1 },
+    "conv_spike":      { "times_expected": 2.5, "min_recent_conv": 15, "min_baseline_conv": 20, "max_p": 0.001 },
+    "target_cpa":      { "amber_pct": 10, "red_pct": 30, "min_recent_spend": 75 },
+    "zero_conv":       { "min_recent_spend": 50, "min_baseline_conv": 3, "max_p": 0.01 },
+    "never_converts":  { "min_spend": 150 },
+    "overspend":       { "amber_pct_of_daily_budget": 150 },
+    "ctr_drop":        { "below_pct_of_baseline": 60, "min_recent_impressions": 2000, "min_baseline_clicks": 50 },
+    "impression_spike":{ "times_baseline": 3, "min_recent_impressions": 5000, "max_conv_growth": 1.2 },
+    "spend_stopped":   { "min_baseline_daily_spend": 20, "below_pct_of_baseline": 20 },
+    "tracking_break":  { "min_baseline_conv": 5, "recent_conv_at_most": 0, "max_p": 0.01,
+                         "tag_sources": ["Webpage", "Website Call", "Click To Call", "Ad Call", "Google Analytics 4"] }
+  },
+
+  "period_rules": { "cpc_up_pct": 30, "min_clicks": 50 },
+
+  "_call_conversions_note": "Which conversion actions count as 'call conversions' in the report: these sources, or any action with 'call' in its name.",
+  "call_conversions": { "sources": ["Ad Call", "Website Call", "Click To Call", "Smart Campaign Tracked Calls", "Smart Campaign Ad Clicks To Call", "Smart Campaign Map Clicks To Call"] },
+
+  "_ocid_note": "Optional: Google Ads internal account numbers (customer ID -> ocid) for the Open account links. Leave empty to fall back to the MCC accounts list.",
+  "mcc_ocid": "",
+  "account_ocid": {},
+
+  "_accounts_example": { "Exact Account Name": { "target_cpa": 25, "disable_rules": ["overspend"], "why_disabled": "budget managed elsewhere" } },
+  "accounts": {}
+}

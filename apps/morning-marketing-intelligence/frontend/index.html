@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Marketing Department — Morning Intelligence</title>
+<script src="static/ui.js"></script>
+<link rel="stylesheet" href="static/v2/v2.css">
+<style>
+:root{--bg:#f5f7fb;--panel:#fff;--ink:#172033;--muted:#6b7485;--line:#e7ebf2;--blue:#4169e1;--blue2:#edf2ff;--red:#d9485f;--redbg:#fff0f2;--amber:#b7791f;--amberbg:#fff7e6;--green:#16845b;--greenbg:#eaf8f1;--shadow:0 4px 18px rgba(23,32,51,.045);--panel2:#fafbfe;--soft:#f2f5fb;color-scheme:light}
+:root[data-theme=dark]{--bg:#0f1420;--panel:#171d2b;--panel2:#1b2232;--soft:#232b3d;--ink:#e6e9f0;--muted:#9aa3b5;--line:#2a3245;--blue:#86a5ff;--blue2:#1f2a4a;--red:#ff8595;--redbg:#3a1d25;--amber:#f0b45a;--amberbg:#3a2c14;--green:#4cc38a;--greenbg:#15322a;--shadow:none;color-scheme:dark}
+:root[data-theme=dark] .btn.primary{color:#0f1420}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:9px;margin:-10px 0 14px}.iconbtn{padding:6px 10px;font-size:13px}
+@media(min-width:1001px){.app.collapsed{grid-template-columns:64px 1fr}.app.collapsed .side{padding:24px 10px}.app.collapsed .navlabel,.app.collapsed .sidefoot,.app.collapsed .brand span{display:none}.app.collapsed .brand{padding:0;justify-content:center}.app.collapsed .nav a{font-size:0;justify-content:center;padding:10px 0}.app.collapsed .nav .ico{font-size:16px}}
+@media(max-width:1000px){#sideToggle{display:none}}
+.abrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}.abrow input,.abgrid input,.slrow>input{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;color:var(--ink);background:var(--panel);min-width:0;width:100%}.abrow select{border-radius:8px;padding:6px 8px}.cnt{font-size:11px;color:var(--muted);min-width:42px;text-align:right}.cnt.over{color:var(--red);font-weight:750}.abgrid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.abgrid label{display:grid;gap:4px;font-size:11px;font-weight:650;color:var(--muted)}.slrow{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}.cogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:20px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}.adprev{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:3px;background:var(--panel2)}.adprev small{color:var(--muted)}.adprev strong{color:var(--blue);font-size:15px}.adprev span{font-size:12px}@media(max-width:800px){.slrow{grid-template-columns:1fr}}
+.pinbtn{border:0;background:none;cursor:pointer;color:var(--muted);font-size:14px;padding:0 4px 0 0}.pinbtn[aria-pressed=true]{color:var(--amber)}.note{display:block;font-size:11px;color:var(--muted);font-weight:400;white-space:normal;max-width:260px}.note input{font:inherit;width:100%;border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:var(--panel);color:var(--ink)}.editnote{border:0;background:none;cursor:pointer;color:var(--muted);font-size:12px}.pill.track{background:var(--amberbg);color:var(--amber);margin-left:4px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}.side{background:var(--panel);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:26px}.brand{display:flex;align-items:center;gap:10px;padding:0 8px;font-weight:750;font-size:15px}.logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#4268e8,#79a3ff);display:grid;place-items:center;color:#fff;font-weight:800}.navlabel{font-size:10px;letter-spacing:.11em;color:var(--muted);font-weight:750;padding:0 10px;margin-bottom:8px}.nav{display:grid;gap:4px}.nav a{color:var(--muted);text-decoration:none;padding:10px 12px;border-radius:9px;display:flex;gap:11px;align-items:center;font-weight:550}.nav a.active{background:var(--blue2);color:var(--blue)}.nav .ico{width:18px;text-align:center}.sidefoot{margin-top:auto;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--muted);font-size:12px}.main{padding:28px 34px 50px;max-width:1600px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:24px}.eyebrow{color:var(--blue);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.h1{font-size:27px;letter-spacing:-.7px;margin:5px 0 4px}.sub{color:var(--muted)}.actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.btn,select{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:9px 12px;font:inherit}.btn{cursor:pointer;font-weight:650}.btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}.btn:hover{filter:brightness(.98)}.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:20px;background:var(--amberbg);color:var(--amber);font-size:11px;font-weight:750}.filters{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.filters label{font-size:12px;color:var(--muted);font-weight:650}.filterbox{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:5px 8px;border-radius:10px}.filterbox select{border:0;padding:4px 5px;outline:0}.grid{display:grid;gap:14px}.kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}.kpi{padding:17px 18px}.kpihead{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:650}.kpiicon{width:28px;height:28px;border-radius:8px;background:var(--soft);display:grid;place-items:center}.value{font-size:26px;font-weight:780;letter-spacing:-.6px;margin:9px 0 3px}.change{font-size:11px;color:var(--muted)}.upbad{color:var(--red);font-weight:700}.upgood{color:var(--green);font-weight:700}.middle{grid-template-columns:1.5fr 1fr;margin-bottom:16px}.cardhead{padding:17px 18px 0;display:flex;justify-content:space-between;align-items:center;gap:12px}.cardtitle{font-size:14px;font-weight:750}.carddesc{font-size:11px;color:var(--muted);margin-top:3px}.chartwrap{padding:12px 18px 16px;height:225px}.chartwrap svg{width:100%;height:100%;overflow:visible}.legend{display:flex;gap:16px;color:var(--muted);font-size:11px;padding:0 18px 14px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.alerts{padding:8px 18px 16px;display:grid;gap:10px}.alert{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;background:var(--panel2)}.severity{font-size:10px;font-weight:800;padding:4px 7px;border-radius:6px;white-space:nowrap}.critical{background:var(--redbg);color:var(--red)}.high{background:var(--amberbg);color:var(--amber)}.medium{background:var(--blue2);color:var(--blue)}.alert strong{display:block;font-size:12px}.alert small{color:var(--muted);font-size:11px}.lower{grid-template-columns:1.6fr 1fr}.tablewrap{overflow:auto;padding:10px 18px 18px}table{width:100%;border-collapse:collapse;white-space:nowrap}th{text-align:left;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em;padding:10px 9px;border-bottom:1px solid var(--line)}td{padding:12px 9px;border-bottom:1px solid var(--line);font-size:12px}tr:last-child td{border-bottom:0}.client{font-weight:700}.pill{padding:4px 7px;border-radius:6px;font-size:10px;font-weight:750}.pill.critical{background:var(--redbg);color:var(--red)}.pill.high{background:var(--amberbg);color:var(--amber)}.pill.stable{background:var(--greenbg);color:var(--green)}.tasklist{padding:12px 18px 18px;display:grid;gap:10px}.task{display:flex;gap:10px;align-items:flex-start}.task input{margin-top:3px;accent-color:var(--blue)}.task label{font-size:12px}.task small{display:block;color:var(--muted);font-size:10px;margin-top:2px}.footer{margin-top:16px;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.empty{padding:28px;text-align:center;color:var(--muted)}.main{min-width:0}@media(max-width:1000px){.app{grid-template-columns:minmax(0,1fr)}.side{flex-direction:row;align-items:center;gap:8px;padding:8px 12px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.side>div{flex:none}.side .navlabel,.side .sidefoot,.brand span{display:none}.side .nav{display:flex}.side .nav a{white-space:nowrap;padding:8px 10px}.main{padding:22px 18px}.kpis{grid-template-columns:repeat(2,1fr)}.middle,.lower{grid-template-columns:1fr}}@media(max-width:560px){.top{display:block}.actions{margin-top:14px}.kpis{grid-template-columns:1fr 1fr}.h1{font-size:23px}.value{font-size:22px}}
+.conn{margin-top:16px}.connmeta{font-size:11px;color:var(--muted);margin-top:4px}.connmeta strong{color:var(--ink);font-weight:650}.connbody{padding:12px 18px 18px;display:grid;gap:12px}.connmsg{padding:10px 12px;border-radius:10px;font-size:12px;font-weight:650}.connmsg.ok{background:var(--greenbg);color:var(--green)}.connmsg.err{background:var(--redbg);color:var(--red)}.connstatus{font-size:12px;color:var(--muted)}.connstatus strong{color:var(--ink)}.connlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}.connlist:empty{display:none}.connlist li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);flex-wrap:wrap}.connlist .who{font-weight:700;font-size:12px;overflow-wrap:anywhere}.connlist small{display:block;color:var(--muted);font-size:11px;font-weight:400}.connactions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}a.btn{text-decoration:none;display:inline-block}.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}.srclegend{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted)}.src{display:inline-block;font-size:10px;font-weight:800;padding:3px 7px;border-radius:6px;letter-spacing:.03em;margin-right:4px}.src.test{background:var(--blue2);color:var(--blue)}.src.prod{background:var(--greenbg);color:var(--green)}.connnote{margin:0;font-size:11px;color:var(--muted)}[hidden]{display:none!important}.drp{position:relative;display:inline-block}.drp-btn{display:inline-flex;gap:6px;align-items:baseline;flex-wrap:wrap;text-align:left}.drp-btn small{color:var(--muted);font-weight:500}.drp-pop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;display:grid;grid-template-columns:220px 260px;width:max-content;max-width:calc(100vw - 32px);overflow:hidden}.drp-presets{border-right:1px solid var(--line);padding:6px 0;display:grid;align-content:start}.drp-presets button{border:0;background:none;text-align:left;padding:8px 14px;font:inherit;color:var(--ink);cursor:pointer}.drp-presets button:hover,.drp-presets button:focus-visible{background:var(--soft);outline:0}.drp-presets button[aria-pressed=true],.drp-n.on{background:var(--blue2);color:var(--blue)}.drp-n{display:flex;gap:8px;align-items:center;padding:6px 14px;font-size:12px;border-top:1px solid var(--line)}.drp-n input{width:56px;border:1px solid var(--line);border-radius:7px;padding:4px 6px;font:inherit}.drp-custom{padding:14px;display:grid;gap:10px;align-content:start}.drp-custom label{font-size:11px;font-weight:650;color:var(--muted);display:grid;gap:4px}.drp-custom input,.drp-custom select{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;color:var(--ink);background:var(--panel)}.drp-err{color:var(--red)}.drp-err:empty{display:none}.drp-foot{display:flex;justify-content:flex-end;gap:8px}@media(max-width:600px){.drp-pop{position:fixed;left:16px;right:16px;top:64px;grid-template-columns:1fr;max-height:calc(100vh - 80px);overflow:auto}.drp-presets{border-right:0;border-bottom:1px solid var(--line);grid-template-columns:1fr 1fr}.drp-n{grid-column:1/-1}}.badge.live{background:var(--greenbg);color:var(--green)}.badge.off{background:var(--redbg);color:var(--red)}.connnote code{background:var(--soft);border-radius:4px;padding:1px 4px}.middle.single{grid-template-columns:1fr}.pill.neutral{background:var(--soft);color:var(--muted)}td a.client{color:var(--ink);text-decoration:none}td a.client:hover{text-decoration:underline}.actionsmall{white-space:normal;min-width:180px;font-size:11px;color:var(--muted)}.section{margin-bottom:16px}.modgrid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-bottom:16px}.pad{padding:12px 18px 18px;display:grid;gap:10px;min-width:0}.hint{font-size:11px;color:var(--muted);overflow-wrap:anywhere}.filterbox input{border:0;outline:0;font:inherit;padding:4px 5px;min-width:0;background:transparent;color:var(--ink)}.filterbox input[type=number]{width:110px}.filterbox:focus-within{border-color:var(--blue)}.severity.info{background:var(--soft);color:var(--muted)}pre.md{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;font:12px/1.5 ui-monospace,Consolas,monospace;max-height:520px;overflow:auto;margin:0}.card.empty{padding:28px}input[type=file]{max-width:100%;font:inherit;font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side" id="sidebar">
+  <div class="brand"><div class="logo">M</div><span>Marketing OS</span></div>
+  <div><div class="navlabel">INTELLIGENCE</div><nav class="nav">
+    <a class="active" href="#"><span class="ico">▦</span>Morning Intelligence</a>
+    <a href="static/home-preview.html"><span class="ico">◉</span>Overview</a>
+  </nav></div>
+  <div><div class="navlabel">ANALYSIS &amp; DIAGNOSTICS</div><nav class="nav">
+    <a href="#search-terms"><span class="ico">⌕</span>Search Term Intelligence</a>
+    <a href="#tracking"><span class="ico">✓</span>Conversion Tracking Doctor</a>
+    <a href="#changes"><span class="ico">⟲</span>Change History</a>
+    <a href="static/gsc.html"><span class="ico">◍</span>Search Console</a>
+    <a href="static/ga4.html"><span class="ico">↗</span>GA4</a>
+    <a href="static/seranking.html"><span class="ico">↗</span>SE Ranking</a>
+  </nav></div>
+  <div><div class="navlabel">OPTIMIZATION</div><nav class="nav">
+    <a href="#plan"><span class="ico">➚</span>Optimisation Plan</a>
+    <a href="#budget"><span class="ico">◷</span>Budget Intelligence</a>
+    <a href="#qa"><span class="ico">☷</span>Campaign QA</a>
+  </nav></div>
+  <div><div class="navlabel">CLIENT MANAGEMENT</div><nav class="nav">
+    <a href="#reporting"><span class="ico">▤</span>Client Reporting</a>
+    <a href="static/export.html"><span class="ico">⭳</span>Export Report</a>
+  </nav></div>
+  <div><div class="navlabel">SYSTEM</div><nav class="nav">
+    <a href="#connections"><span class="ico">⚙</span>Connections & Settings</a>
+  </nav></div>
+  <div class="sidefoot"><strong>Data sources</strong><br>Live Google Ads, read-only, through the app's server on this computer. Export files you choose stay in this browser tab and are never uploaded.</div>
+</aside>
+<main class="main">
+<div class="topbar"><button class="btn iconbtn" id="sideToggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">☰</button><button class="btn iconbtn" id="themeToggle" type="button">☾ Dark</button></div>
+<div id="view-morning">
+  <header class="top">
+    <div><div class="eyebrow">Performance overview</div><h1 class="h1">Morning Intelligence</h1><div class="sub">A prioritized view of client account health.</div></div>
+    <div class="actions"><span class="badge" id="dataBadge">● CONNECTING…</span><button class="btn" id="exportBtn">Export CSV</button><button class="btn primary" id="refreshBtn">↻ Refresh view</button></div>
+  </header>
+  <section class="filters">
+    <div id="dateMount"></div>
+    <div class="filterbox"><label for="platform">Platform</label><select id="platform"><option value="All">All platforms</option><option>Google Ads</option></select></div>
+    <div class="filterbox"><label for="status">Health</label><select id="status"><option value="All">All statuses</option><option>Critical</option><option>Needs attention</option><option>Stable</option><option>No comparison</option><option>No activity</option><option>Tracking flag</option><option>Pinned</option></select></div>
+    <span class="sub" id="updated">Loading…</span>
+  </section>
+  <section class="grid kpis" id="kpis">
+    <div class="card kpi"><div class="kpihead">Client accounts <span class="kpiicon">▦</span></div><div class="value" id="kAccounts">0</div><div class="change" id="kAccountsNote"></div></div>
+    <div class="card kpi"><div class="kpihead">Critical <span class="kpiicon">!</span></div><div class="value" id="kCritical">0</div><div class="change">Against each client's own previous period</div></div>
+    <div class="card kpi"><div class="kpihead">Needs attention <span class="kpiicon">◎</span></div><div class="value" id="kAttention">0</div><div class="change">CPA up, conversions down or spend jump</div></div>
+    <div class="card kpi"><div class="kpihead">Phone calls from ads <span class="kpiicon">☎</span></div><div class="value" id="kCalls">0</div><div class="change">Clients with calls in this period</div></div>
+  </section>
+  <section class="grid middle single" id="middle">
+    <div class="card"><div class="cardhead"><div><div class="cardtitle">Priority alerts</div><div class="carddesc">Open findings, most severe first. Each client against its own previous period.</div></div><span class="sub" id="alertsNote"></span></div><div class="alerts" id="alerts"></div></div>
+  </section>
+  <section class="grid middle single">
+    <div class="card"><div class="cardhead"><div><div class="cardtitle">Client account health</div><div class="carddesc">One row per client, in its own currency. Click a client to open its full live analysis. Sorting money columns orders the numbers as shown: clients in different currencies are not converted.</div></div><span class="sub" id="clientCount"></span></div><div class="tablewrap"><table><thead><tr><th>Client</th><th>Platform</th><th>Spend</th><th>Conversions</th><th>CPA</th><th>CPA change</th><th>Phone calls</th><th>Call conv.</th><th title="All conversions per action, including secondary actions and Google's automatic local actions">Top actions (all conv.)</th><th>Health</th></tr></thead><tbody id="clients"></tbody></table></div></div>
+  </section>
+  <section class="card section" id="website" aria-labelledby="webTitle">
+    <div class="cardhead"><div><div class="cardtitle" id="webTitle">Website &amp; organic search</div><div class="carddesc">GA4 and Search Console for the selected dates. Hover a name to see what it was matched to. Search Console runs 2–3 days behind.</div></div><span class="sub" id="webNote"></span></div>
+    <div class="tablewrap"><table><thead><tr><th>Client</th><th>GA4 sessions</th><th>Key events</th><th>Organic clicks</th><th>Avg. position</th><th>Check</th></tr></thead><tbody id="webRows"></tbody></table></div>
+  </section>
+  <section class="card section cmp" id="compare" aria-labelledby="compareTitle">
+    <div class="cardhead"><div><div class="cardtitle" id="compareTitle">Campaign Performance Comparison</div><div class="carddesc">Campaigns of one Google Ads account compared with each other and with the previous equal period. Never across accounts.</div></div></div>
+    <div class="pad" id="compareMount"></div>
+  </section>
+  <section class="card conn" id="connections" aria-labelledby="connTitle">
+    <div class="cardhead"><div><div class="cardtitle" id="connTitle">Google Ads connection</div><div class="carddesc">Reporting-only · no campaign, budget, bid or asset changes</div><div class="connmeta">Cloud project <strong id="connProject">—</strong> · API <strong id="connApi">—</strong> · Access level <strong>Explorer</strong> (2,880 operations a day on real accounts)</div></div><span class="src prod">READ-ONLY</span></div>
+    <div class="connbody">
+      <div class="connmsg" id="connMsg" role="status" hidden></div>
+      <div class="connstatus" id="connStatus">Checking the local server…</div>
+      <ul class="connlist" id="connList"></ul>
+      <div class="connactions"><a class="btn primary" id="connectBtn" href="/auth/google/start" aria-disabled="true" tabindex="-1">Connect Google account</a><button class="btn" id="connCheck" type="button">Check status</button></div>
+      <div id="adsReport" hidden>
+        <div class="cardtitle">Campaign report</div>
+        <div class="carddesc">Read-only. Downloads a CSV you can load into Client Reporting or Budget Intelligence.</div>
+        <div class="filters" style="margin:10px 0 0">
+          <div class="filterbox"><label for="adsAccount">Account</label><select id="adsAccount"></select></div>
+          <div class="filterbox"><label for="adsStart">From</label><input type="date" id="adsStart"></div>
+          <div class="filterbox"><label for="adsEnd">To</label><input type="date" id="adsEnd"></div>
+          <button class="btn primary" id="adsDownload" type="button">Download CSV</button>
+        </div>
+        <div class="connstatus" id="adsMsg" role="status"></div>
+      </div>
+      <p class="connnote"><strong>Stay connected:</strong> the app needs its server running on this computer. Double-click <code>start-app.cmd</code> in the app folder to start it, or put a shortcut to it in your Windows Startup folder (press Win+R, type <code>shell:startup</code>) so it starts every time you log in.</p>
+      <p class="connnote">Tokens are encrypted on this computer and never reach the browser. Reporting only: nothing in any Google Ads account is changed.</p>
+    </div>
+  </section>
+  <div class="footer"><span>Marketing OS · Morning Intelligence v0.4</span><span>Live Google Ads data, read-only. No campaign changes.</span></div>
+</div>
+<div id="view-module" hidden></div>
+</main>
+</div>
+<script src="static/daterange.js" defer></script>
+<script src="static/v2/workspace-api.js" defer></script>
+<script src="static/v2/collapse.js" defer></script>
+<script src="static/app.js" defer></script>
+<script src="static/connections.js" defer></script>
+<script src="static/modules.js" defer></script>
+<script src="static/v2/negatives.js" defer></script>
+<script src="static/v2/budget-forecast.js" defer></script>
+<script src="static/v2/charts.js" defer></script>
+<script src="static/v2/campaign-compare.js" defer></script>
+<script src="static/site-match.js" defer></script>
+<script src="static/v2/website.js" defer></script>
+</body></html>

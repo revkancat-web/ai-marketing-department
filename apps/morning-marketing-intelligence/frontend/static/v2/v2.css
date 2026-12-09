@@ -1,0 +1,89 @@
+/* Marketing OS V2 styles. Uses the theme variables defined in index.html, so light and dark both work. */
+.severity.low { background: var(--soft); color: var(--ink); }
+.severity.info { background: var(--soft); color: var(--muted); }
+.side { overflow-y: auto; }
+.navlabel { margin-top: 2px; }
+.findctl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; font-size: 12px; }
+.findctl a { color: var(--blue); }
+.statussel { padding: 3px 6px; border-radius: 7px; font-size: 12px; }
+.finddetail { margin-top: 6px; font-size: 11px; }
+.finddetail summary { cursor: pointer; color: var(--muted); }
+.finddetail table { width: auto; white-space: normal; margin-top: 4px; }
+.finddetail th { text-transform: none; letter-spacing: 0; font-size: 11px; padding: 3px 12px 3px 0; border: 0; vertical-align: top; }
+.finddetail td { font-size: 11px; padding: 3px 0; border: 0; }
+.queue tbody tr { cursor: pointer; }
+.queue tbody tr[aria-selected="true"] td { background: var(--blue2); }
+.ccfilters { padding: 12px 18px 0; display: flex; gap: 9px; flex-wrap: wrap; }
+.count0 { color: var(--muted); }
+
+/* Campaign comparison + charts. Categorical slots: validated (dataviz validator) on #ffffff and #171d2b. */
+:root { --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#6250d6; --s8:#e34948;
+  --sprev:#86b6ef; --sother:#b9b8b1; --div-good:#2a78d6; --div-bad:#e34948; --gridc:#e1e0d9; --axisc:#c3c2b7; }
+:root[data-theme=dark] { --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c; --s7:#9085e9; --s8:#e66767;
+  --sprev:#184f95; --sother:#5c5b56; --div-good:#3987e5; --div-bad:#e66767; --gridc:#2c2c2a; --axisc:#383835; }
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart .grid { stroke: var(--gridc); stroke-width: 1; }
+.chart .tick, .chart .label { fill: var(--muted); font-size: 10px; }
+.chart .label { fill: var(--ink); font-size: 11px; }
+.chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.chart .cross { stroke: var(--axisc); stroke-width: 1; }
+.chart .marker { stroke: var(--ink); stroke-width: 2; }
+.chart .hit { fill: transparent; }
+.chart .dot { stroke: var(--panel); stroke-width: 2; }
+.bar-cur { fill: var(--s1); } .bar-prev { fill: var(--sprev); }
+.s1 { fill: var(--s1); stroke: var(--s1); } .s2 { fill: var(--s2); stroke: var(--s2); } .s3 { fill: var(--s3); stroke: var(--s3); }
+.s4 { fill: var(--s4); stroke: var(--s4); } .s5 { fill: var(--s5); stroke: var(--s5); } .s6 { fill: var(--s6); stroke: var(--s6); }
+.s7 { fill: var(--s7); stroke: var(--s7); } .s8 { fill: var(--s8); stroke: var(--s8); } .sother { fill: var(--sother); stroke: var(--sother); }
+.chart .line.sother { stroke-width: 1; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.sw.s1 { background: var(--s1); } .sw.s2 { background: var(--s2); } .sw.s3 { background: var(--s3); } .sw.s4 { background: var(--s4); }
+.sw.s5 { background: var(--s5); } .sw.s6 { background: var(--s6); } .sw.s7 { background: var(--s7); } .sw.s8 { background: var(--s8); }
+.sw.sother { background: var(--sother); } .sw.bar-cur { background: var(--s1); } .sw.bar-prev { background: var(--sprev); }
+.sw.marker { background: var(--ink); width: 3px; }
+.chartlegend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.charttip { position: fixed; z-index: 50; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 9px; font-size: 11px; white-space: pre-line; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.15); max-width: 250px; }
+/* Wide enough that SVG text renders near its real size (viewBox is 640 wide). */
+.chartgrid { grid-template-columns: repeat(auto-fit, minmax(min(600px, 100%), 1fr)); margin: 14px 0; }
+.chart { max-width: 900px; }
+/* Grid items default to their content's width; wide tables must scroll inside their card, not widen the page. */
+.chartgrid > *, #compareMount > *, #compareMount .pad > *, .grid.lower > *, .grid.middle > * { min-width: 0; }
+.chartcard .cardhead { flex-wrap: wrap; }
+.cmpcampaigns { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 4px 0 12px; font-size: 12px; }
+.cmpcheck { display: inline-flex; align-items: center; gap: 4px; }
+.cmphead { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0 0; }
+.cmptable td { vertical-align: top; }
+.cmptable small, .delta { display: block; font-size: 10px; color: var(--muted); }
+.delta.good { color: var(--green); } .delta.bad { color: var(--red); }
+.heat td { text-align: right; } .heat td.client { text-align: left; }
+.connmsg.warn { background: var(--amberbg); color: var(--amber); margin: 8px 0; }
+
+/* Optimisation Plan checklists */
+.plancheck { min-width: 280px; white-space: normal; font-size: 12px; }
+.plancheck summary { cursor: pointer; font-weight: 650; }
+.plancheck[open] { display: grid; gap: 8px; padding-bottom: 6px; }
+.planrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.plancheck input[type=text], .plancheck input[type=date] { border: 1px solid var(--line); border-radius: 7px; padding: 4px 7px; font: inherit; font-size: 12px; background: var(--panel); color: var(--ink); min-width: 0; }
+.plancheck > input[type=text] { width: 100%; }
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checklist li { display: grid; gap: 3px; }
+.checklist .itemnote { margin-left: 22px; font-size: 11px; }
+
+/* Intent-based negatives */
+.negedit { display: grid; gap: 4px; min-width: 180px; white-space: normal; }
+.negedit input, .negedit select, .negfields textarea { border: 1px solid var(--line); border-radius: 7px; padding: 4px 7px; font: inherit; font-size: 12px; background: var(--panel); color: var(--ink); }
+.negedit small { font-size: 10px; color: var(--muted); }
+.negprofile > summary { padding: 14px 18px; cursor: pointer; }
+.negfields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+.negfields label { display: grid; gap: 4px; font-size: 11px; font-weight: 650; color: var(--muted); }
+
+/* Sortable column headers (static/v2/collapse.js) */
+.sortbtn { all: unset; cursor: pointer; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; white-space: nowrap; }
+.sortbtn:hover { color: var(--ink); }
+.sortbtn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 3px; }
+th[aria-sort=ascending] .sortbtn, th[aria-sort=descending] .sortbtn { color: var(--ink); }
+
+/* Collapsible lists (static/v2/collapse.js) */
+.collapsectl { display: flex; align-items: center; gap: 10px; padding: 6px 18px 10px; font-size: 11px; color: var(--muted); }
+.tablewrap + .collapsectl, .alerts + .collapsectl { margin-top: -6px; }
+#compareMount .collapsectl, .chartcard .collapsectl { padding-left: 0; }

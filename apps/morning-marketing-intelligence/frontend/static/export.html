@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Export Report — Morning Intelligence</title>
+<link rel="stylesheet" href="seo.css">
+</head>
+<body>
+<a href="/">← Morning Intelligence</a>
+<h1>Export Report</h1>
+<p><small>One account per file. The report is a draft for your review; nothing is sent to anyone.</small></p>
+<div class="bar">
+  <label>Account <select id="account" disabled></select></label>
+  <label>Version <select id="audience"><option value="client">Client</option><option value="internal">Internal team</option></select></label>
+  <label>From <input type="date" id="start"></label>
+  <label>To <input type="date" id="end"></label>
+</div>
+<div class="bar">
+  <label>Search Console site <select id="site" disabled></select></label>
+  <label>SE Ranking project <select id="project" disabled></select></label>
+</div>
+<div class="bar"><button id="download" type="button" disabled>Download PDF</button></div>
+<p id="msg" role="status"></p>
+<script src="site-match.js"></script>
+<script src="export.js"></script>
+</body>
+</html>

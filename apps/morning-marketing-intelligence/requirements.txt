@@ -1,0 +1,12 @@
+# Minimum versions. The first install records the exact resolved versions with:
+#   .\.venv\Scripts\python.exe -m pip freeze > requirements.lock.txt
+# Later installs use requirements.lock.txt so every machine gets the same versions.
+# The Starlette floor carries two published denial-of-service fixes (0.47.2 multipart,
+# 0.49.1 Range header in FileResponse/StaticFiles, which this app uses). FastAPI 0.115.x
+# capped Starlette below both, so the resolver must pick a newer FastAPI.
+fastapi>=0.115.12
+starlette>=0.49.1
+uvicorn>=0.34.0
+httpx>=0.28.1
+python-dotenv>=1.0.1
+cryptography>=44.0.2
